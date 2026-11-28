@@ -18,9 +18,9 @@
     using KernelAbstractions
     using RANSACScoringDoneRight
     using RANSACScoringDoneRight: stage_ig_shared_from_pairs, loss_spec, LossSpec, pair_chunk_budget
-    using VisualGeometryToolkitEstimation: SimFitPP, PoolSelection   # SIMFIT++ is Estimation's
+    using VisualGeometryToolkitEstimation: SimFitPP, PoolSelection, ScoreSelection   # SIMFIT++ is Estimation's; ScoreSelection the per-pair pool selection
     using VisualGeometryToolkitCore: AbstractConstraintProblem, RansacScoring, MsacScoring, IGPrior, WelschShape, EstimationProblem, solve,
-        FundMat, sampson_distance, select_on_grid!, selection_staging, stage_selection, best_pool_model!, scoring_workspace, codimension
+        FundMat, sampson_distance, select_on_grid!, selection_staging, stage_selection
     using VisualGeometryToolkitCore.Pools: PoolPair, num_points, pixel_residuals, pool_pixel_scale
     import VisualGeometryToolkitCore as VGC
 
@@ -135,7 +135,7 @@
         @test _select(cfg, grid, spairs, sRs; rng_of) == got
     end
 
-    @testset "VisualGeometryToolkitCore's generic method: the exact selection ≡ the per-pair best_pool_model!" begin
+    @testset "VisualGeometryToolkitCore's generic method: the exact selection ≡ the per-pair pool selection" begin
         # The generic method on the `:pool` staging: the threshold scorers'
         # own path; the marginal's through `invoke` (it is a grid family).
         generic!(idxs, sc, grid, st) =
@@ -146,7 +146,7 @@
         for dg in (1, 2), (sc, wf) in ((MsacScoring(dg; threshold = 1.0), MsacScoring(dg)),
                                        (RansacScoring(dg; threshold = 1.0), RansacScoring(dg)))
             idxs = fill(Int32(-1), length(pairs), length(lw))
-            want = [Int32(best_pool_model!(scoring_workspace(VGC.with_width(wf, VGC.LossWidth(w)), num_points(p), codimension(VGC.with_width(wf, VGC.LossWidth(w)))), VGC.with_width(wf, VGC.LossWidth(w)), p, R)) for (p, R) in zip(pairs, Rs), w in lw]
+            want = [Int32(solve(EstimationProblem(PoolSelection, p => R), ScoreSelection(VGC.with_width(wf, VGC.LossWidth(w)))).u) for (p, R) in zip(pairs, Rs), w in lw]
             @test _select(sc, lw, pairs, Rs) == want
             generic!(idxs, sc, lw, st)
             @test idxs == want

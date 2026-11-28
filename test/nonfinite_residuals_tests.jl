@@ -1,4 +1,4 @@
-# R22: contract test — the scoring contract on non-finite residuals (`scoring_workspace`, `best_pool_model!`, `grid_evaluate`, `select_on_grid!`)
+# R22: contract test — the scoring contract on non-finite residuals (`test_scoring_contract` on a NaN/Inf column; `best_pool_model!` on a scorer's `scoring_workspace`, `grid_evaluate`, `select_on_grid!`)
 # A NaN or ±Inf residual is an OUTLIER on every scoring path.
 #
 # The exact host scorers (the per-pair `score_magsac`/`score_gau`/`score_msac`,
@@ -17,7 +17,7 @@
     using RANSACScoringDoneRight
     using RANSACScoringDoneRight: MagsacScoring, MlesacScoring, WelschCostScoring, SmoothTLSScoring, GemanScoring, RansacScoring, MsacScoring, stage_ig_shared_from_pairs, LogBinned, histogram_pm_score_kernel!, _build_score_weight_matrix
     using VisualGeometryToolkitCore: best_pool_model!, scoring_workspace, codimension, with_width, LossWidth, exact_pm_score_kernel!, support_sq_loss_width,
-        select_on_grid!, stage_selection
+        select_on_grid!, stage_selection, test_scoring_contract
     using VisualGeometryToolkitCore.Pools: num_points
 
     # One pair whose M models share their residuals except that model j has
@@ -47,6 +47,7 @@
                                       MagsacScoring(), WelschCostScoring(),
                                       SmoothTLSScoring(), GemanScoring())
                 at = with_width(sc, LossWidth(loss_width))
+                test_scoring_contract(at, pair_nf[2][:, 2]; sample = pair_nf[1].sample_indices[:, 2])   # model 2: Inf residuals
                 @test best_pool_model!(scoring_workspace(at, num_points(pair_nf[1]), codimension(at)), at, pair_nf...) ==
                       best_pool_model!(scoring_workspace(at, num_points(pair_far[1]), codimension(at)), at, pair_far...) == 1
             end

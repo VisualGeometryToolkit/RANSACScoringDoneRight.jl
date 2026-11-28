@@ -1,4 +1,4 @@
-# R22: contract test — pool selection's per-pair kernel (`scoring_workspace`, `best_pool_model!`) against Core's exact selection
+# R22: contract test — pool selection's per-pair kernel (`best_pool_model!` on a scorer's `scoring_workspace`) against Core's exact selection; every family under the scoring contract (`test_scoring_contract`)
 # `best_pool_model!` is the per-pair model selection over the quantity the grids
 # evaluate: VisualGeometryToolkitCore's one method, over `score!` of a scorer AT its
 # width. For a loss-width family at a loss width (`with_width(F, LossWidth(w))`)
@@ -15,7 +15,7 @@
     using RANSACScoringDoneRight: stage_ig_shared_from_pairs
     using VisualGeometryToolkitCore: exact_pm_score_kernel!, support_sq_loss_width
     using VisualGeometryToolkitCore: AbstractConstraintProblem, RansacScoring, MsacScoring, best_pool_model!, scoring_workspace, codimension,
-        with_width, LossWidth, select_on_grid!, stage_selection
+        with_width, LossWidth, select_on_grid!, stage_selection, test_scoring_contract
     using VisualGeometryToolkitCore.Pools: num_points
     import VisualGeometryToolkitCore as VGC
     _at(sc, w) = with_width(sc, LossWidth(w))
@@ -54,6 +54,8 @@
             sh = stage_ig_shared_from_pairs([pair], [D]; backend = be)
             M = Int(sh.M_per_pair[1]); T = length(loss_widths)
             for sc in _BP_FAMILIES
+                # the family at a loss width is a scorer of the contract, on this pair's first model
+                test_scoring_contract(_at(sc, loss_widths[2]), D[:, 1]; sample = pair.sample_indices[:, 1])
                 Sx = zeros(1, M, T)
                 exact_pm_score_kernel!(be)(Sx, sh.sorted_sq_flat, sh.pair_offset, sh.K_per_pair,
                     sh.M_per_pair, loss_widths, Int32(T), Int32(0), sc, support_sq_loss_width(sc, maximum(loss_widths));

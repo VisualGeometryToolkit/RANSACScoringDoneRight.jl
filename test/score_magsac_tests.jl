@@ -1,4 +1,4 @@
-# R22: contract test — MAGSAC++ under the scoring contract (`scoring_workspace`, `best_pool_model!`, Core's exact selection)
+# R22: contract test — MAGSAC++ under the scoring contract (`test_scoring_contract`; `best_pool_model!` on its `scoring_workspace`, Core's exact selection)
 # The exact per-pair MAGSAC++ selection, `best_pool_model!(ws, MagsacScoring(1; threshold
 # = loss_width), pair, D)` — the sum of `residual_quality` — and the device selections (Core's exact, this package's LogBinned) of
 # that quality, all pinned against MAGSAC++'s loss ρ written out below from the
@@ -12,7 +12,7 @@
     using SpecialFunctions: gamma, gamma_inc
     using RANSACScoringDoneRight
     using RANSACScoringDoneRight: MagsacScoring, _MAGSAC_DOF, _MAGSAC_SCALE_MULTIPLE
-    using VisualGeometryToolkitCore: best_pool_model!, scoring_workspace, codimension, with_width, LossWidth
+    using VisualGeometryToolkitCore: best_pool_model!, scoring_workspace, codimension, with_width, LossWidth, test_scoring_contract
     using VisualGeometryToolkitCore.Pools: num_points
 
     # MAGSAC++'s quality of a residual r at loss_width: ρ(κ·σ_max) − ρ(r), with
@@ -62,6 +62,7 @@
         picks = Int[]
         for loss_width in 10.0 .^ range(-1.0, 0.7; length = 15)
             scorer = with_width(MagsacScoring(), LossWidth(loss_width))
+            test_scoring_contract(scorer, D[:, 4])   # the column with a non-finite residual
             j = best_pool_model!(scoring_workspace(scorer, num_points(pair), codimension(scorer)), scorer, pair, D)
             @test j == _magsac_reference(D, loss_width)
             push!(picks, j)

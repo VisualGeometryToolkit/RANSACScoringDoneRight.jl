@@ -1,4 +1,4 @@
-# R22: contract test — the scoring workspace's accessors (`scoring_workspace`, `resize!`, `consensus_order`, `inlier_count`)
+# R22: contract test — the scoring workspace's accessors (`resize!`, `consensus_order`, `inlier_count` after `score!`), the Student-t scorer under the scoring contract (`test_scoring_contract`)
 # Accessors for the structs downstream code used to read by field name, and
 # `resize!(::ScoringWorkspace, n)`, which replaced VisualGeometryToolkitEstimation's
 # `_set_n!` reaching into seven workspace fields.
@@ -8,7 +8,7 @@
     using Test
     using RANSACScoringDoneRight
     using VisualGeometryToolkitCore: IGPrior, outlier_halfwidth, scale_prior, minimal_sample_size, codimension,
-        score!, inlier_count, consensus_order, partition_rss
+        score!, inlier_count, consensus_order, partition_rss, test_scoring_contract
 
     @testset "accessors" begin
         prior = IGPrior(1.5, 0.25)
@@ -33,6 +33,7 @@
         score!(W, s1, zeros(n), r, n)
         @test inlier_count(s1, W) === W.k
         @test consensus_order(s1, W) === sweep_order(W)
+        test_scoring_contract(s1, r)
     end
 
     @testset "resize!(::ScoringWorkspace, n) == a fresh workspace for n" begin

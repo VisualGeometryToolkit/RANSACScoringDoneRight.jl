@@ -1,4 +1,4 @@
-# R22: contract test — the sample-point rule of the scoring contract (`score_residuals!`, `scoring_workspace`, `best_pool_model!`)
+# R22: contract test — the sample-point rule of the scoring contract (`score_residuals!`, `best_pool_model!` on a scorer's `scoring_workspace`; every family under `test_scoring_contract` with a minimal sample)
 # The minimal-sample rule, one for every scorer: a model's minimal-sample points
 # are fit exactly by construction and carry no information. They enter at ZERO
 # residual (`zero_sample!`, whatever was stored for them) and the model's `m`
@@ -20,7 +20,7 @@
     import VisualGeometryToolkitCore as VGC
     using RANSACScoringDoneRight
     using VisualGeometryToolkitCore: AbstractConstraintProblem, JeffreysPrior, IGPrior, RansacScoring, MsacScoring,
-        residual_quality, best_pool_model!, scoring_workspace, codimension, with_width, LossWidth
+        residual_quality, best_pool_model!, scoring_workspace, codimension, with_width, LossWidth, test_scoring_contract
     using VisualGeometryToolkitCore.Pools: num_points
 
     # A scalar-constraint problem: rᵢ = xᵢ − 0.6θ₁ − 0.8θ₂ (LineProblems).
@@ -80,6 +80,7 @@
                 @test model_score(sc, pair_j, Dj, j, loss_width) ≈ model_score(sc, pair, D, j, loss_width) rtol = 1e-12
             end
             scorer = with_width(sc, LossWidth(loss_width))
+            test_scoring_contract(scorer, D[:, 1]; sample = SI[:, 1])   # the contract holds with the minimal sample stated
             @test best_pool_model!(scoring_workspace(scorer, num_points(pair_j), codimension(scorer)), scorer, pair_j, Dj) == best_pool_model!(scoring_workspace(scorer, num_points(pair), codimension(scorer)), scorer, pair, D)
         end
         sm = StudentTUniformScoring(m, halfwidth; scale_prior = JeffreysPrior(), label_prior = FlatLabelPrior())

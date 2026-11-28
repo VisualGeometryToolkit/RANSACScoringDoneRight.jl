@@ -1,4 +1,4 @@
-# R22: contract test — the scoring contract's consensus seed (`scoring_workspace`, `score!`, `consensus_order`, `inlier_count`, `ConsensusScale`)
+# R22: contract test — the scoring contract's consensus seed (`score!`, `consensus_order`, `inlier_count`, `ConsensusScale`; the scorer under `test_scoring_contract`)
 # The Student-t + uniform scorer's consensus set as a seed: `score!` sweeps,
 # `consensus_order`'s first `inlier_count` entries ARE the swept partition, and
 # VisualGeometryToolkitCore's toolkit seeds from it — `PosteriorWeightState(…; order,
@@ -17,7 +17,7 @@
         partition_rss, PosteriorWeightState, s_hat_sq, student_t_dof, sq_distances,
         inlier_prior, inlier_probabilities!, StudentTMixture, posterior_weight, inlier_posterior,
         EstimationProblem, SquaredScale, ScaleMAP, solve, decision_boundary, ScoreBuffers,
-        GauInlier, check_workspace, with_width, OutlierHalfwidth, outlier_halfwidth
+        GauInlier, check_workspace, with_width, OutlierHalfwidth, outlier_halfwidth, test_scoring_contract
     using RANSACScoringDoneRight
 
     rng = MersenneTwister(7)
@@ -32,6 +32,7 @@
         for prior in (IGPrior(0.0, 0.0), IGPrior(1.0, 0.25))
             s = StudentTUniformScoring(4, halfwidth; scale_prior = prior, codimension = 2, label_prior = FlatLabelPrior())
             @test scale_prior(s) === prior
+            test_scoring_contract(s, r; d_g = 2)
             W = VGC.scoring_workspace(s, n, 2)
             q = Vector{Float64}(undef, n)
             S = score!(W, s, q, r, n)

@@ -1,4 +1,3 @@
-# R22: contract test — the fixtures of the scoring-contract tests (pool pairs and line problems scored through `scoring_workspace`)
 # Shared test fixtures. ReTestItems discovers `@testsetup` modules in
 # `*_testsetups.jl` files; an item takes one with `setup = [Name]`.
 
@@ -10,6 +9,8 @@
     using Random
     using StaticArrays, LinearAlgebra
     using VisualGeometryToolkitCore.Pools: PoolPair, num_points
+    using VisualGeometryToolkitCore: EstimationProblem, solve
+    using VisualGeometryToolkitEstimation: PoolSelection, ScoreSelection
     import VisualGeometryToolkitCore as VGC
     export I3, identity_pool, mixture_residuals, model_score
 
@@ -17,15 +18,19 @@
         model_score(scoring, pair, D, j, loss_width) -> Float64
 
     The score of pool model `j` under a width-free loss-width family at
-    `loss_width`: the scoring contract's `score!` of `with_width(scoring,
-    LossWidth(loss_width))` on the model's residual column, its minimal sample
-    entering at zero residual — what `best_pool_model!` maximises.
+    `loss_width`: the score of `with_width(scoring, LossWidth(loss_width))` on the
+    model's residual column, its minimal sample entering at zero residual — what
+    `best_pool_model!` maximises — through the front end: the pool selection of
+    the one-model pool of model `j` (`ScoreSelection`'s record holds its score).
     """
     function model_score(scoring, pair::PoolPair, D::AbstractMatrix, j::Integer, loss_width::Real)
         sc = VGC.with_width(scoring, VGC.LossWidth(loss_width))
         n = num_points(pair)
-        return VGC.score!(VGC.scoring_workspace(sc, n, VGC.codimension(sc)), sc, Vector{Float64}(undef, n),
-                          view(D, 1:n, j), n; sample = view(pair.sample_indices, :, j))
+        one = PoolPair(; correspondences = pair.correspondences, pair.K1, pair.K2, pair.R_gt, pair.t_gt,
+                       models = pair.models[j:j], sample_indices = pair.sample_indices[:, j:j],
+                       errors_r = pair.errors_r[j:j], errors_t = pair.errors_t[j:j], pair.gt_inliers, pair.gt_variance,
+                       pair.source_map, pair.destination_map, pair.snn)
+        return solve(EstimationProblem(PoolSelection, one => D[1:n, j:j]), ScoreSelection(sc)).metadata.score
     end
 
     const I3 = SMatrix{3,3,Float64,9}(I)
