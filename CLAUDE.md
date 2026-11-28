@@ -35,7 +35,8 @@ results) never goes in `src/`.
 ReTestItems (`test/*_tests.jl`, one item per file):
 `Pkg.test(; test_args = ["select_on_grid"])` filters items by name. Check the reported
 total: 0 tests means nothing matched. The research project's suite is separate:
-`cd neurips2026 && julia --project=. test/runtests.jl`.
+`cd neurips2026 && julia --project=. test/runtests.jl`, from a v0.8.3 checkout
+(neurips2026 is pinned to RSDR 0.8.x; at this branch's HEAD it does not resolve).
 
 ## Git Commit Conventions
 
