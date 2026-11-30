@@ -1,10 +1,10 @@
-# R22: contract test — the sample-point rule of the scoring contract (`score_residuals!`, `best_pool_model!` on a scorer's `scoring_workspace`; every family under `test_scoring_contract` with a minimal sample)
+# R22: contract test — the sample-point rule of the scoring contract (the Student-t `score!` from residuals, `best_pool_model!` on a scorer's `scoring_workspace`; every family under `test_scoring_contract` with a minimal sample)
 # The minimal-sample rule, one for every scorer: a model's minimal-sample points
 # are fit exactly by construction and carry no information. They enter at ZERO
 # residual (`zero_sample!`, whatever was stored for them) and the model's `m`
 # dof are subtracted. Each scorer is checked against the same problem with the
 # sample points REMOVED:
-#   * the marginal (`score_residuals!`) and the predictive marginal
+#   * the marginal (its `score!` from residuals) and the predictive marginal
 #     (`score_sq_residuals!`) at model_dof = m score exactly what they score on
 #     the n − m remaining points at model_dof = 0 — ν = dg·(k − m) and the
 #     outlier count n − k agree term by term;
@@ -15,7 +15,7 @@
 #   * in every scorer the stored values at the sample indices are ignored.
 
 @testitem "sample_point_rule" setup = [PoolFixtures, LineProblems] begin
-    using VisualGeometryToolkitCore: StudentTUniformScoring, Predictive, FlatLabelPrior, label_prior, alloc_scoring_workspace, score_residuals!, score_sq_residuals!, JeffreysPrior, IGPrior   # the Student-t scorer (Core's)
+    using VisualGeometryToolkitCore: StudentTUniformScoring, Predictive, FlatLabelPrior, label_prior, scoring_workspace, score!, inlier_count, score_sq_residuals!, JeffreysPrior, IGPrior   # the Student-t scorer (Core's)
     using Test, Random, StaticArrays
     import VisualGeometryToolkitCore as VGC
     using RANSACScoringDoneRight
@@ -34,14 +34,14 @@
     @testset "marginal: zero residual, m dof subtracted" begin
         for prior in (JeffreysPrior(), IGPrior(2.0, 0.5))
             s_m = StudentTUniformScoring(m, halfwidth; scale_prior = prior, label_prior = FlatLabelPrior()); s_0 = StudentTUniformScoring(0, halfwidth; scale_prior = prior, label_prior = FlatLabelPrior())
-            sws = alloc_scoring_workspace(n, 1, s_m); q = zeros(n)
-            S_m, k_m = score_residuals!(sws, q, s_m, r, n; sample_idx = S)
+            sws = scoring_workspace(s_m, n, 1); q = zeros(n)
+            S_m, k_m = (score!(sws, s_m, q, r, n; sample = S), inlier_count(s_m, sws))
             @test all(q[S] .== 0)
-            S_j, k_j = score_residuals!(sws, q, s_m, r_junk, n; sample_idx = S)
+            S_j, k_j = (score!(sws, s_m, q, r_junk, n; sample = S), inlier_count(s_m, sws))
             @test (S_j, k_j) == (S_m, k_m)
             nr = n - m
-            sws0 = alloc_scoring_workspace(nr, 1, s_0); q0 = zeros(nr)
-            S_0, k_0 = score_residuals!(sws0, q0, s_0, r[rest], nr)
+            sws0 = scoring_workspace(s_0, nr, 1); q0 = zeros(nr)
+            S_0, k_0 = (score!(sws0, s_0, q0, r[rest], nr), inlier_count(s_0, sws0))
             @test S_m ≈ S_0 rtol = 1e-12
             @test k_m == k_0 + m
         end
@@ -52,12 +52,12 @@
         θ = SVector(0.1, -0.2)
         s_m = StudentTUniformScoring{Predictive}(m, halfwidth; codimension = 1, scale_prior = JeffreysPrior(), label_prior = FlatLabelPrior())
         s_0 = StudentTUniformScoring{Predictive}(0, halfwidth; codimension = 1, scale_prior = JeffreysPrior(), label_prior = FlatLabelPrior())
-        sws = alloc_scoring_workspace(n, 1, s_m); q = zeros(n)
+        sws = scoring_workspace(s_m, n, 1); q = zeros(n)
         S_m, k_m = score_sq_residuals!(sws, q, s_m, LineProblem(r), θ, Σ̃, S, n)
         @test all(q[S] .== 0) && all(sws.penalties[S] .== 0)
         @test score_sq_residuals!(sws, q, s_m, LineProblem(r_junk), θ, Σ̃, S, n) == (S_m, k_m)
         nr = n - m
-        sws0 = alloc_scoring_workspace(nr, 1, s_0); q0 = zeros(nr)
+        sws0 = scoring_workspace(s_0, nr, 1); q0 = zeros(nr)
         S_0, k_0 = score_sq_residuals!(sws0, q0, s_0, LineProblem(r[rest]), θ, Σ̃, nothing, nr)
         @test S_m ≈ S_0 rtol = 1e-10
         @test k_m == k_0 + m

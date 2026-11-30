@@ -32,7 +32,8 @@ A RANSAC *score* assigns a value to one model hypothesis from its residuals;
 *selection* keeps the hypothesis with the best score. This package does both, at
 two granularities:
 
-- **one hypothesis**: [`score_residuals!`](@extref VisualGeometryToolkitCore.score_residuals!) (from residuals) or
+- **one hypothesis**: the scoring contract's [`score!`](@extref VisualGeometryToolkitCore.score!) (from residuals, its count
+  [`inlier_count`](@extref VisualGeometryToolkitCore.inlier_count)) or
   [`score_sq_residuals!`](@extref VisualGeometryToolkitCore :std:doc:`api/student_t_scoring`) (from a problem and a model) returns the score
   and the inlier count of the best partition;
 - **a pool of hypotheses**: VisualGeometryToolkitCore's

@@ -1,3 +1,4 @@
+# R22: contract test — the Student-t scorer's workspace on the problem protocol's whitened residuals (`scoring_workspace`; `test_scoring_contract`)
 # The scorers read the problem protocol's whitened residuals: a DEGENERATE
 # correspondence (VisualGeometryToolkitCore's one Sampson degeneracy rule — residual 0
 # when the constraint vanishes, ±Inf otherwise) reaches the sweep as an outlier,
@@ -8,7 +9,7 @@
 # there (constraint_problem_tests.jl).
 
 @testitem "whitened_residuals" setup = [LineProblems] begin
-    using VisualGeometryToolkitCore: StudentTUniformScoring, Predictive, FlatLabelPrior, label_prior, alloc_scoring_workspace, sweep_order, penalties, score_sq_residuals!, JeffreysPrior   # the Student-t scorer (Core's)
+    using VisualGeometryToolkitCore: StudentTUniformScoring, Predictive, FlatLabelPrior, label_prior, scoring_workspace, test_scoring_contract, sweep_order, penalties, score_sq_residuals!, JeffreysPrior   # the Student-t scorer (Core's)
     using Test, StaticArrays, LinearAlgebra
     import VisualGeometryToolkitCore as VGC
     using VisualGeometryToolkitCore: AbstractConstraintProblem
@@ -48,7 +49,8 @@
         p = _CDProblem(cds)
 
         s = StudentTUniformScoring(2, 5.0; scale_prior = JeffreysPrior(), label_prior = FlatLabelPrior())
-        sws = alloc_scoring_workspace(n, 1, s); q = zeros(n)
+        test_scoring_contract(s, [0.01 * i for i in 1:n])
+        sws = scoring_workspace(s, n, 1); q = zeros(n)
         S, k = score_sq_residuals!(sws, q, s, p, nothing, n)
         @test q[5] === Inf
         @test isfinite(S)
@@ -57,7 +59,7 @@
 
         # predictive: whitened_constraint_rows' zero rows give V = 1, so q = Inf, ℓ = 0
         sp = StudentTUniformScoring{Predictive}(2, 5.0; scale_prior = JeffreysPrior(), label_prior = FlatLabelPrior())
-        swp = alloc_scoring_workspace(n, 1, sp); qp = zeros(n)
+        swp = scoring_workspace(sp, n, 1); qp = zeros(n)
         Sp, kp = score_sq_residuals!(swp, qp, sp, p, nothing, [1, 2], n)
         @test qp[5] === Inf
         @test penalties(swp)[5] === 0.0
@@ -73,7 +75,7 @@
         @test all(>=(0), r)                              # a distance, never the signed residual
         @test r == abs.([VGC.whitened_residual(p, nothing, i) for i in 1:n])
         sp = StudentTUniformScoring{Predictive}(2, 5.0; scale_prior = JeffreysPrior(), label_prior = FlatLabelPrior())
-        swp = alloc_scoring_workspace(n, 1, sp); qp = zeros(n); rp = zeros(n)
+        swp = scoring_workspace(sp, n, 1); qp = zeros(n); rp = zeros(n)
         Σ̃ = VGC.solver_covariance(p, nothing, [1, 2])
         score_sq_residuals!(swp, qp, sp, p, nothing, Σ̃, nothing, n; residuals = rp)
         @test rp == r
@@ -91,7 +93,7 @@
             n = length(cs)
             d = [VGC.sampson_distance(F, c) for c in cs]
             s = StudentTUniformScoring(2, 5.0; scale_prior = JeffreysPrior(), label_prior = FlatLabelPrior())
-            sws = alloc_scoring_workspace(n, 1, s); q = zeros(n)
+            sws = scoring_workspace(s, n, 1); q = zeros(n)
             score_sq_residuals!(sws, q, s, p, F, n)
             @test q == d .^ 2
         end

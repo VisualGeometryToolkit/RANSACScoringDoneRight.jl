@@ -1,11 +1,12 @@
+# R22: contract test — the scoring contract's sample indices, bounds-checked (`score!` with a `sample`; `test_scoring_contract`)
 # The sample-index writes are bounds-checked: an invalid index throws instead of
 # writing outside the buffer. Under `@inbounds`, a pool whose `sample_indices`
-# held 0 made every `score_residuals!` (hence the marginal `best_pool_model!`)
+# held 0 made every Student-t `score!` (hence the marginal `best_pool_model!`)
 # write `q[0]`, corrupting the heap into later hangs and crashes far from the
 # cause.
 
 @testitem "sample_index_bounds" setup = [PoolFixtures, LineProblems] begin
-    using VisualGeometryToolkitCore: StudentTUniformScoring, Predictive, FlatLabelPrior, label_prior, alloc_scoring_workspace, score_residuals!, score_sq_residuals!, JeffreysPrior, IGPrior   # the Student-t scorer (Core's)
+    using VisualGeometryToolkitCore: StudentTUniformScoring, Predictive, FlatLabelPrior, label_prior, scoring_workspace, score!, score_sq_residuals!, test_scoring_contract, JeffreysPrior, IGPrior   # the Student-t scorer (Core's)
     using Test, StaticArrays
     import VisualGeometryToolkitCore as VGC
     using RANSACScoringDoneRight
@@ -18,14 +19,15 @@
         n = 8
         r = collect(range(0.01, 0.1; length = n))
         s = StudentTUniformScoring(2, 5.0; scale_prior = JeffreysPrior(), label_prior = FlatLabelPrior())
-        sws = alloc_scoring_workspace(n, 1, s); q = zeros(n)
-        @test_throws BoundsError score_residuals!(sws, q, s, r, n; sample_idx = [0, 1])
-        @test_throws BoundsError score_residuals!(sws, q, s, r, n; sample_idx = [1, n + 1])
-        S, k = score_residuals!(sws, q, s, r, n; sample_idx = [1, 2])
+        sws = scoring_workspace(s, n, 1); q = zeros(n)
+        @test_throws BoundsError score!(sws, s, q, r, n; sample = [0, 1])
+        @test_throws BoundsError score!(sws, s, q, r, n; sample = [1, n + 1])
+        S = score!(sws, s, q, r, n; sample = [1, 2])
+        test_scoring_contract(s, r; sample = [1, 2])   # a valid sample under the whole contract
         @test isfinite(S) && q[1] == 0.0 && q[2] == 0.0
 
         sp = StudentTUniformScoring{Predictive}(2, 5.0; codimension = 1, scale_prior = JeffreysPrior(), label_prior = FlatLabelPrior())
-        swp = alloc_scoring_workspace(n, 1, sp); qp = zeros(n)
+        swp = scoring_workspace(sp, n, 1); qp = zeros(n)
         p = ProviderLineProblem(r, false); θ = SVector(0.0, 0.0)
         @test_throws BoundsError score_sq_residuals!(swp, qp, sp, p, θ, [0, 1], n)
         @test isfinite(first(score_sq_residuals!(swp, qp, sp, p, θ, [1, 2], n)))

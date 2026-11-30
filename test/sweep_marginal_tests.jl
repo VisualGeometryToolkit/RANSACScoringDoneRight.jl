@@ -1,3 +1,4 @@
+# R22: contract test — the Student-t scorer's sweep under the scoring contract (`score!`, `inlier_count`; `test_scoring_contract`)
 # `sweep!` — the per-hypothesis sort-and-sweep — against a brute force of its
 # own partition score S(θ, I_k) over every prefix k, profiled-γ term included.
 #
@@ -9,7 +10,7 @@
 #  force's maximum exactly.)
 
 @testitem "sweep_marginal" begin
-    using VisualGeometryToolkitCore: StudentTUniformScoring, FlatLabelPrior, ProfiledLabelPrior, BetaLabelPrior, label_prior, alloc_scoring_workspace, sweep!, partition_score, score_residuals!, JeffreysPrior, IGPrior   # the Student-t scorer (Core's)
+    using VisualGeometryToolkitCore: StudentTUniformScoring, FlatLabelPrior, ProfiledLabelPrior, BetaLabelPrior, label_prior, scoring_workspace, sweep!, partition_score, score!, inlier_count, test_scoring_contract, JeffreysPrior, IGPrior   # the Student-t scorer (Core's)
     using Test
     using RANSACScoringDoneRight
     using VisualGeometryToolkitCore: IGPrior
@@ -42,8 +43,9 @@
             prior in (IGPrior(), IGPrior(1.5, 0.01))
             n = length(data)
             s = StudentTUniformScoring(model_dof, halfwidth; scale_prior = prior, label_prior)
-            sws = alloc_scoring_workspace(n, dg, s)
-            S_hard, k_hard = score_residuals!(sws, zeros(n), s, data, n)
+            sws = scoring_workspace(s, n, dg)
+            S_hard, k_hard = score!(sws, s, zeros(n), data, n), inlier_count(s, sws)
+            test_scoring_contract(s, data; d_g = dg)
             Sk = _brute_Sk(data, model_dof, dg, halfwidth, prior, sws, label_prior)
             @test S_hard ≈ maximum(Sk) rtol = 1e-14
             @test k_hard == model_dof + argmax(Sk)
@@ -53,8 +55,8 @@
         n = length(r)
         s0 = StudentTUniformScoring(model_dof, halfwidth; label_prior = FlatLabelPrior(), scale_prior = JeffreysPrior())
         s1 = StudentTUniformScoring(model_dof, halfwidth; label_prior = ProfiledLabelPrior(), scale_prior = JeffreysPrior())
-        S0, _ = score_residuals!(alloc_scoring_workspace(n, dg, s0), zeros(n), s0, r, n)
-        S1, _ = score_residuals!(alloc_scoring_workspace(n, dg, s1), zeros(n), s1, r, n)
+        S0 = score!(scoring_workspace(s0, n, dg), s0, zeros(n), r, n)
+        S1 = score!(scoring_workspace(s1, n, dg), s1, zeros(n), r, n)
         @test S0 != S1
     end
 end

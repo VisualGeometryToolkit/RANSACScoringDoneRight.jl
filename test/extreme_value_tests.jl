@@ -1,5 +1,6 @@
+# R22: contract test — this package's outlier models under the Student-t scoring contract (`score!`, `inlier_count`; `test_scoring_contract`)
 @testitem "extreme_value" begin
-    using VisualGeometryToolkitCore: StudentTUniformScoring, Predictive, FlatLabelPrior, ProfiledLabelPrior, BetaLabelPrior, label_prior_table, FixedHalfwidth, outlier_model, label_prior, suffix_sums!, alloc_scoring_workspace, score_residuals!, JeffreysPrior, IGPrior   # the Student-t scorer (Core's)
+    using VisualGeometryToolkitCore: StudentTUniformScoring, Predictive, FlatLabelPrior, ProfiledLabelPrior, BetaLabelPrior, label_prior_table, FixedHalfwidth, outlier_model, label_prior, test_scoring_contract, suffix_sums!, scoring_workspace, score!, inlier_count, JeffreysPrior, IGPrior   # the Student-t scorer (Core's)
     using RANSACScoringDoneRight
     using RANSACScoringDoneRight: PerPartition, PerHypothesis, _gpd_support, _gpd_outlier_cost, _tail_fit, _gpd_pwm_fit, _sorted_quantile
     using VisualGeometryToolkitCore
@@ -66,8 +67,8 @@
             r = draw(Xoshiro(seed))
             n = length(r)
             s = StudentTUniformScoring(m, ExtremeValueHalfwidth(); label_prior, scale_prior = JeffreysPrior())
-            sws = alloc_scoring_workspace(n, 1, s)
-            S, k = score_residuals!(sws, zeros(n), s, r, n)
+            sws = scoring_workspace(s, n, 1)
+            S, k = (score!(sws, s, zeros(n), r, n), inlier_count(s, sws))
             z = sort(abs.(r))
             pt = label_prior_table(n, label_prior)
             Sk = map(m+1:n) do k
@@ -89,8 +90,8 @@
                          (length(zs) > 1 && zs[end] > zs[1] ? zs[end] + (zs[end] - zs[1]) / (length(zs) - 1) : 2 * zs[end])
         for fit_per in (PerPartition(), PerHypothesis())
             s = StudentTUniformScoring(m, GeneralizedParetoOutliers(; fit_per); scale_prior = JeffreysPrior(), label_prior = FlatLabelPrior())
-            sws = alloc_scoring_workspace(n, 1, s)
-            S, k = score_residuals!(sws, zeros(n), s, r, n)
+            sws = scoring_workspace(s, n, 1)
+            S, k = (score!(sws, s, zeros(n), r, n), inlier_count(s, sws))
             whole = naive_tail(z, 0.9)
             Sk = map(m+1:n) do k
                 k == n && return jeffreys(k, m, sum(abs2, z))
@@ -123,8 +124,8 @@
             r = draw(Xoshiro(seed))
             n = length(r)
             s = StudentTUniformScoring(2, model; label_prior, scale_prior = JeffreysPrior())
-            k1 = score_residuals!(alloc_scoring_workspace(n, 1, s), zeros(n), s, r, n)[2]
-            k2 = score_residuals!(alloc_scoring_workspace(n, 1, s), zeros(n), s, 1000 .* r, n)[2]
+            k1 = (let ws = scoring_workspace(s, n, 1); (score!(ws, s, zeros(n), r, n), inlier_count(s, ws)) end)[2]
+            k2 = (let ws = scoring_workspace(s, n, 1); (score!(ws, s, zeros(n), 1000 .* r, n), inlier_count(s, ws)) end)[2]
             @test k1 == k2
         end
     end
@@ -134,8 +135,8 @@
         n = length(r)
         fixed = StudentTUniformScoring(2, 40.0; scale_prior = JeffreysPrior(), label_prior = FlatLabelPrior())
         term = StudentTUniformScoring(2, OutlierTerm((k, z) -> (length(z) - k) * log(80.0)); scale_prior = JeffreysPrior(), label_prior = FlatLabelPrior())
-        @test score_residuals!(alloc_scoring_workspace(n, 1, term), zeros(n), term, r, n) ==
-              score_residuals!(alloc_scoring_workspace(n, 1, fixed), zeros(n), fixed, r, n)
+        @test (let ws = scoring_workspace(term, n, 1); (score!(ws, term, zeros(n), r, n), inlier_count(term, ws)) end) ==
+              (let ws = scoring_workspace(fixed, n, 1); (score!(ws, fixed, zeros(n), r, n), inlier_count(fixed, ws)) end)
     end
 
     @testset "every outlier model scores without allocating, type-stably" begin
@@ -146,10 +147,11 @@
                       GeneralizedParetoOutliers(; fit_per = PerHypothesis())),
             label_prior in (FlatLabelPrior(), BetaLabelPrior(0.5, 0.5))
             s = StudentTUniformScoring(2, model; label_prior, scale_prior = JeffreysPrior())
-            sws = alloc_scoring_workspace(n, 1, s)
-            score_residuals!(sws, q, s, r, n)
-            @test (@allocated score_residuals!(sws, q, s, r, n)) == 0
-            @test (@inferred score_residuals!(sws, q, s, r, n)) isa Tuple{Float64, Int}
+            sws = scoring_workspace(s, n, 1)
+            (score!(sws, s, q, r, n), inlier_count(s, sws))
+            @test (@allocated score!(sws, s, q, r, n)) == 0
+            test_scoring_contract(s, r)   # every outlier model under the scoring contract
+            @test (@inferred score!(sws, s, q, r, n)) isa Float64 && (@inferred inlier_count(s, sws)) isa Int
         end
     end
 
@@ -169,12 +171,12 @@
         n = length(r)
         for model in (ExtremeValueHalfwidth(), GeneralizedParetoOutliers(), GeneralizedParetoOutliers(; fit_per = PerHypothesis()))
             s = StudentTUniformScoring(2, model; scale_prior = JeffreysPrior(), label_prior = FlatLabelPrior())
-            S0, k0 = score_residuals!(alloc_scoring_workspace(n, 1, s), zeros(n), s, r, n)
+            S0, k0 = (let ws = scoring_workspace(s, n, 1); (score!(ws, s, zeros(n), r, n), inlier_count(s, ws)) end)
             rbad = [r; Inf]
-            S1, k1 = score_residuals!(alloc_scoring_workspace(n + 1, 1, s), zeros(n + 1), s, rbad, n + 1)
+            S1, k1 = (let ws = scoring_workspace(s, n + 1, 1); (score!(ws, s, zeros(n + 1), rbad, n + 1), inlier_count(s, ws)) end)
             @test isfinite(S1) && 0 < k1 <= n
             # an empty problem scores no partition, as the supplied-width sweep does
-            @test score_residuals!(alloc_scoring_workspace(0, 1, s), Float64[], s, Float64[], 0) == (-Inf, 0)
+            @test (let ws = scoring_workspace(s, 0, 1); (score!(ws, s, Float64[], Float64[], 0), inlier_count(s, ws)) end) == (-Inf, 0)
         end
         # OutlierTerm has no decision point (`has_decision_boundary` false)
         @test !VisualGeometryToolkitCore.has_decision_boundary(StudentTUniformScoring(2, OutlierTerm((k, z) -> 0.0); scale_prior = JeffreysPrior(), label_prior = FlatLabelPrior()))
@@ -204,8 +206,8 @@
         @test outlier_halfwidth(s) === nothing              # the scoring contract: no supplied width
         @test_throws ArgumentError with_width(s, OutlierHalfwidth(1.0))
         fixed = StudentTUniformScoring(2, 1.0; scale_prior = JeffreysPrior(), label_prior = FlatLabelPrior())
-        @test_throws ArgumentError check_workspace(s, alloc_scoring_workspace(10, 1, fixed))
-        @test check_workspace(s, alloc_scoring_workspace(10, 1, s)) === nothing
+        @test_throws ArgumentError check_workspace(s, scoring_workspace(fixed, 10, 1))
+        @test check_workspace(s, scoring_workspace(s, 10, 1)) === nothing
         @test outlier_model(fixed) === FixedHalfwidth(1.0) && label_prior(fixed) === FlatLabelPrior()
         @test StudentTUniformScoring(2, FixedHalfwidth(1.0); scale_prior = JeffreysPrior(), label_prior = FlatLabelPrior()) === fixed
     end

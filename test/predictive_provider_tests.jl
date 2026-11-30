@@ -1,10 +1,11 @@
+# R22: contract test — the predictive Student-t scorer's workspace and model-certain form under the scoring contract (`scoring_workspace`; `test_scoring_contract`)
 # Predictive scoring refuses a problem with no solver covariance, and SKIPS a
 # degenerate sample (a provider's `nothing`) like a failed solve. It never falls
 # back to model-certain scoring, which is how RVG's AbsolutePoseProblem and
 # HandEyeProblem ran "predictive" without it doing anything (until 2026-09-22).
 
 @testitem "predictive_provider" setup = [LineProblems] begin
-    using VisualGeometryToolkitCore: StudentTUniformScoring, Predictive, FlatLabelPrior, label_prior, alloc_scoring_workspace, penalties, sort_key, score_sq_residuals!, JeffreysPrior   # the Student-t scorer (Core's)
+    using VisualGeometryToolkitCore: StudentTUniformScoring, Predictive, FlatLabelPrior, label_prior, scoring_workspace, test_scoring_contract, penalties, sort_key, score_sq_residuals!, JeffreysPrior   # the Student-t scorer (Core's)
     using Test, StaticArrays
     import VisualGeometryToolkitCore as VGC
     using RANSACScoringDoneRight
@@ -49,7 +50,8 @@
         sp = StudentTUniformScoring{Predictive}(2, 5.0; codimension = 1, scale_prior = JeffreysPrior(), label_prior = FlatLabelPrior())
 
         @testset "the fallback solver_covariance refuses too" begin
-            sws = alloc_scoring_workspace(n, 1, sp); q = zeros(n)
+            test_scoring_contract(sp, collect(range(0.01, 0.1; length = n)))   # its model-certain form holds the contract
+            sws = scoring_workspace(sp, n, 1); q = zeros(n)
             @test_throws ArgumentError solver_covariance(none, θ, idx)
             @test_throws ArgumentError scored_model(sp, none, θ, idx)
             @test_throws ArgumentError score_sq_residuals!(sws, q, sp, none, θ, idx, n)
@@ -60,7 +62,7 @@
         end
 
         @testset "a degenerate sample is no hypothesis" begin
-            sws = alloc_scoring_workspace(n, 1, sp); q = fill(7.0, n)
+            sws = scoring_workspace(sp, n, 1); q = fill(7.0, n)
             # sort_key is allocated uninitialized: its bits may be a NaN, which is
             # never == itself. A sentinel makes "untouched" a deterministic check.
             fill!(sort_key(sws), 7.0)
@@ -72,7 +74,7 @@
         end
 
         @testset "a provided covariance scores predictively" begin
-            sws = alloc_scoring_workspace(n, 1, sp); q = zeros(n)
+            sws = scoring_workspace(sp, n, 1); q = zeros(n)
             S, k = score_sq_residuals!(sws, q, sp, prov, θ, idx, n)
             @test isfinite(S) && k == n - 1                       # the outlier is out
             @test any(>(0), penalties(sws))                        # the covariance entered
@@ -83,15 +85,15 @@
 
         @testset "a given covariance: the provider's score, residual norms on request" begin
             Σ̃ = SMatrix{2,2,Float64,4}(1e-3, 0.0, 0.0, 1e-3)
-            sws1 = alloc_scoring_workspace(n, 1, sp); q1 = zeros(n)
-            sws2 = alloc_scoring_workspace(n, 1, sp); q2 = zeros(n); r = zeros(n)
+            sws1 = scoring_workspace(sp, n, 1); q1 = zeros(n)
+            sws2 = scoring_workspace(sp, n, 1); q2 = zeros(n); r = zeros(n)
             @test score_sq_residuals!(sws1, q1, sp, prov, θ, idx, n) ===
                   score_sq_residuals!(sws2, q2, sp, prov, θ, Σ̃, idx, n; residuals = r)
             @test q1 == q2 && penalties(sws1) == penalties(sws2)
             @test q2[idx] == zeros(2) && penalties(sws2)[idx] == zeros(2)   # the sample is exact
             @test r ≈ abs.(x)                                    # ‖rᵢ‖ at θ = 0, unit Σ_x
             # no minimal sample (a refit's covariance): nothing is zeroed
-            sws3 = alloc_scoring_workspace(n, 1, sp); q3 = zeros(n)
+            sws3 = scoring_workspace(sp, n, 1); q3 = zeros(n)
             S3, k3 = score_sq_residuals!(sws3, q3, sp, prov, θ, Σ̃, nothing, n)
             @test isfinite(S3) && q3[2] > 0 && penalties(sws3)[2] > 0
         end
