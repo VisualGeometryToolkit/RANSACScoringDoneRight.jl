@@ -40,6 +40,6 @@ const ALL_SCORING_TAGS = merge(VgtkCore.SCORING_TAGS, TagRegistry(:scoring, "Sco
 
 # The scorers' TOML tables are VisualGeometryToolkitEstimation's: a loss-width family
 # (built by Core's `@threshold_scoring_constructors`) at its `threshold`, required,
-# read by `scoring_from_toml(table; problem, tags = ALL_SCORING_TAGS)` and written by
+# read by `scoring_from_toml(problem, table; tags = ALL_SCORING_TAGS)` and written by
 # `config_dict(scoring; tags = ALL_SCORING_TAGS)`, Estimation's methods for every
 # `AbstractThresholdScoring` (this package's own two are deleted, 2026-11-12).

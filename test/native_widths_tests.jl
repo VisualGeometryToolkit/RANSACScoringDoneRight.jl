@@ -98,28 +98,26 @@ end
     for (t, T) in (("magsac", MagsacScoring), ("mlesac", MlesacScoring), ("welsch_cost", WelschCostScoring),
                    ("smooth_tls", SmoothTLSScoring), ("geman", GemanScoring))
         d = Dict("type" => t, "threshold" => 1.5)
-        sc = scoring_from_toml(d; problem = P, tags = ALL_SCORING_TAGS)
+        sc = scoring_from_toml(P, d; tags = ALL_SCORING_TAGS)
         @test sc isa T && sc.threshold == 1.5 && config_dict(sc; tags = ALL_SCORING_TAGS) == d
     end
     d = Dict("type" => "student_t_uniform", "outlier_halfwidth" => 0.25)
-    sc = scoring_from_toml(d; problem = P, tags = ALL_SCORING_TAGS)
+    sc = scoring_from_toml(P, d; tags = ALL_SCORING_TAGS)
     # the Student-t scorer is Core's, read through the merged registry; its priors inherit the stack's defaults
     # (VisualGeometryToolkitEstimation's [scoring.student_t_uniform]) and config_dict states them
     @test sc == StudentTUniformScoring(P, 0.25; scale_prior = JeffreysPrior(), label_prior = FlatLabelPrior()) && outlier_halfwidth(sc) == 0.25
     @test config_dict(sc) == merge(d, Dict("scale_prior" => "jeffreys", "label_prior" => "flat"))
-    @test_throws r"needs `outlier_halfwidth`" scoring_from_toml(Dict("type" => "student_t_uniform"); problem = P, tags = ALL_SCORING_TAGS)
+    @test_throws r"needs `outlier_halfwidth`" scoring_from_toml(P, Dict("type" => "student_t_uniform"); tags = ALL_SCORING_TAGS)
     # the owner's ruling: the Student-t has no threshold, only the outlier half-width — a `threshold` key or keyword is
     # refused (never read as a half-width), and `outlier_halfwidth` reaches the scorer exactly. The refused word is spelled
     # apart, so these refusals are no naming finding of their own (Core's check_naming R12)
     TH = "thres" * "hold"
-    @test_throws ArgumentError scoring_from_toml(Dict("type" => "student_t_uniform", TH => 0.25); problem = P, tags = ALL_SCORING_TAGS)
-    @test_throws ArgumentError scoring_from_toml(Dict("type" => "student_t_uniform", "outlier_halfwidth" => 0.25, TH => 0.25);
-                                                 problem = P, tags = ALL_SCORING_TAGS)
+    @test_throws ArgumentError scoring_from_toml(P, Dict("type" => "student_t_uniform", TH => 0.25); tags = ALL_SCORING_TAGS)
+    @test_throws ArgumentError scoring_from_toml(P, Dict("type" => "student_t_uniform", "outlier_halfwidth" => 0.25, TH => 0.25); tags = ALL_SCORING_TAGS)
     @test_throws MethodError StudentTUniformScoring(P, 0.25; Symbol(TH) => 0.25, scale_prior = JeffreysPrior(), label_prior = FlatLabelPrior())
     for h in (0.1, 0.25, 1/3, 17.5)
-        @test outlier_halfwidth(scoring_from_toml(Dict("type" => "student_t_uniform", "outlier_halfwidth" => h); problem = P,
-                                                  tags = ALL_SCORING_TAGS)) === h
+        @test outlier_halfwidth(scoring_from_toml(P, Dict("type" => "student_t_uniform", "outlier_halfwidth" => h); tags = ALL_SCORING_TAGS)) === h
     end
-    @test_throws r"needs `threshold`" scoring_from_toml(Dict("type" => "magsac"); problem = P, tags = ALL_SCORING_TAGS)
-    @test_throws ArgumentError scoring_from_toml(Dict("type" => "magsac", "threshold" => 1.0, "sigma" => 1.0); problem = P, tags = ALL_SCORING_TAGS)
+    @test_throws r"needs `threshold`" scoring_from_toml(P, Dict("type" => "magsac"); tags = ALL_SCORING_TAGS)
+    @test_throws ArgumentError scoring_from_toml(P, Dict("type" => "magsac", "threshold" => 1.0, "sigma" => 1.0); tags = ALL_SCORING_TAGS)
 end
