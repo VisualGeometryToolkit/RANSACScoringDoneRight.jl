@@ -1,6 +1,6 @@
 # RANSACScoringDoneRight changelog
 
-## 0.9.0 (unreleased): on VisualGeometryToolkitCore 0.14's `solve(problem, algorithm)`
+## 0.9.0 (2026-12-01): on VisualGeometryToolkitCore 0.14's `solve(problem, algorithm)`
 
 The breaking minor on VisualGeometryToolkitCore 0.14 and VisualGeometryToolkitEstimation 0.13 (`[compat]` `"0.14"`,
 `"0.13"`), the stack's SciML-style estimation interface. The scorers are values, as before, and score the same; the
