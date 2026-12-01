@@ -1,7 +1,7 @@
-docs-pass: 9db7481
+docs-pass: 46eff74
 landing: RansacScoringDoneRight/ransacscoringdoneright.github.io a44d59e (no hand edit: the site is the Docs workflow's build of docs/src)
 
-# RANSACScoringDoneRight 0.9.0 on the Core 0.14 stack — at 9db7481
+# RANSACScoringDoneRight 0.9.0 on the Core 0.14 stack — at 46eff74 (the [sources] removed and the floors raised since 9db7481: Project.toml and the CHANGELOG's solve-branch note only)
 
 The pages and docstrings follow the port (the one spelling of the scoring hooks); gated green: the suite's `docs`,
 `readme`, `naming` and `agent docs` items (b10 job 14117). neurips2026 is pinned and outside this pass.
