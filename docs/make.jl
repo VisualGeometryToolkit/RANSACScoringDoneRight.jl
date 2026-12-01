@@ -15,7 +15,8 @@ const LINKS = InterLinks(
 makedocs(;
     modules=[RANSACScoringDoneRight],
     authors="James Pritts <jbpritts@gmail.com>, Felix Seegräber, Kevin Köser",
-    sitename="RANSAC Scoring Done Right",
+    # The site is unversioned (built from main): the name carries the version it documents.
+    sitename="RANSAC Scoring Done Right v$(pkgversion(RANSACScoringDoneRight))",
     format=Documenter.HTML(;
         assets=["assets/landing_tagline.css", "assets/landing_tagline.js", "assets/pseudocode_render.js"],
         prettyurls=get(ENV, "CI", "false") == "true" || get(ENV, "RSDR_DOCS_DEPLOY", "0") == "1",
