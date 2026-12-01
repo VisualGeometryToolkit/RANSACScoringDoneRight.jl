@@ -67,11 +67,6 @@ grid families, `grid_evaluate` and the staging functions are unchanged. No expec
   and the Core 0.13 stack, its own pinned environment, until its run of record is archived (migration plan §5); its
   migration is the planned paper re-run.
 
-### On the solve branch only (TEMPORARY, removed when Core 0.14 etc. are registered)
-
-- `[sources]` path entries (root and test `Project.toml`) point at the monorepo's solve branch; the README test
-  develops the sourced stack packages from their paths.
-
 ## 0.8.3 (2026-11-21)
 
 On VisualGeometryToolkitCore 0.13 (`[compat]` in the package, test and neurips2026; neurips2026 also

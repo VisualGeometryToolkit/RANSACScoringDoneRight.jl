@@ -22,15 +22,11 @@ QuadGK = "2.11"
 SpecialFunctions = "2.9"
 StaticArrays = "1.9"
 Statistics = "1.11"
-VisualGeometryToolkitCore = "0.14"
-VisualGeometryToolkitEstimation = "0.13"
+VisualGeometryToolkitCore = "0.14.0"
+VisualGeometryToolkitEstimation = "0.13.0"
 julia = "1.13"
 
 [workspace]
 # Not a member: neurips2026 reproduces with RANSACScoringDoneRight 0.8.x (its own pinned environment); its migration is the planned paper re-run.
 projects = ["test", "docs"]
 
-# TEMPORARY: solve branch; remove when Core 0.14 etc. are registered
-[sources]
-VisualGeometryToolkitCore = {path = "/home/jbpritts/src/_wt-solve-core014/VisualGeometryToolkitCore"}
-VisualGeometryToolkitEstimation = {path = "/home/jbpritts/src/_wt-solve-core014/VisualGeometryToolkitEstimation"}
