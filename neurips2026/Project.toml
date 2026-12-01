@@ -1,24 +1,3 @@
-# =============================================================================
-# neurips2026 — the NeurIPS 2026 research project of RANSACScoringDoneRight
-# ("RANSAC Scoring Done Right"): drivers (scripts/), configs of record
-# (configs/), data bindings (data/), the paper (paper/) and its asset index
-# (REPRODUCE.md). A DrWatson project (VisualGeometryToolkitEval PaperProjects
-# conventions), not a package: it devs the repository's package by relative
-# path and carries every dependency the drivers need; the package's own
-# Project.toml stays a library and never depends on this project. NOT a member of
-# the repository's workspace since 0.9.0: it reproduces with RANSACScoringDoneRight
-# 0.8.x (the v0.8.3 tag) and the VisualGeometryToolkitCore 0.13 stack; its
-# migration is the planned paper re-run.
-#
-# RANSACScoringDoneRight has no pool IO (pools are read with
-# VisualGeometryToolkitEval.Pools) and no concrete problem types (they are
-# VisualGeometryToolkitEstimation's); the studies here need both, so they live in this
-# environment rather than widening the package's [deps].
-#
-#   cd neurips2026 && julia --project=. -e 'using Pkg; Pkg.instantiate()'
-#   julia --project=. scripts/<driver>.jl --plan
-#   julia --project=. test/runtests.jl          # the project's tests
-# =============================================================================
 name = "NeurIPS2026"
 
 [deps]
@@ -47,6 +26,6 @@ RANSACScoringDoneRight = "0.8"
 TOML = "1"
 Test = "1"
 VisualGeometryToolkitCore = "0.13"
-VisualGeometryToolkitEstimation = "0.12"
+VisualGeometryToolkitEstimation = "0.12, 0.13"
 VisualGeometryToolkitEval = "0.10, 0.11"
 julia = "1.13"
