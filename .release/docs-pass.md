@@ -1,4 +1,12 @@
-docs-pass: cdf76aa
+docs-pass: 9db7481
+landing: RansacScoringDoneRight/ransacscoringdoneright.github.io a44d59e (no hand edit: the site is the Docs workflow's build of docs/src)
+
+# RANSACScoringDoneRight 0.9.0 on the Core 0.14 stack — at 9db7481
+
+The pages and docstrings follow the port (the one spelling of the scoring hooks); gated green: the suite's `docs`,
+`readme`, `naming` and `agent docs` items (b10 job 14117). neurips2026 is pinned and outside this pass.
+
+# (previous record) docs-pass: cdf76aa
 landing: RansacScoringDoneRight/ransacscoringdoneright.github.io a44d59e (no hand edit: the site is the Docs workflow's build of docs/src; it changes when main's Docs job deploys this tree)
 
 # 0.8.3 docs pass (julia-docs-pass, at cdf76aa; the review of 781e646 plus the dated CHANGELOG), on VisualGeometryToolkitCore 0.13 / Estimation 0.12.2 / Eval 0.10.0
