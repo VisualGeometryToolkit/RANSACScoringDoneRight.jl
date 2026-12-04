@@ -1,5 +1,15 @@
 # RANSACScoringDoneRight changelog
 
+## 0.9.1
+
+- **Julia 1.13.4 or newer** (`julia = "1.13.4"`, was `"1.13"`), the stack's one Julia floor. On Julia 1.13.0 (macOS,
+  Apple silicon) NLLSsolver 5.3.4's `updatesymA!` raises an `ArgumentError` from `Base.unaliascopy` of a
+  `StaticArrays.SizedArray` under VisualGeometryToolkitCore's Levenberg–Marquardt route; on the same runners Julia
+  1.13.4 runs it without error (RadiometricCamera 0.6.2, General #178313's review). The test and docs environments carry
+  the same floor; the pinned paper project neurips2026/ keeps its own. No API change, no record change.
+- Also in this release, the CompatHelper widenings merged since 0.9.0: KernelAbstractions `"0.9.45, 0.10"` (package),
+  JET `"0.12.3, 0.13"` (test), and neurips2026's compat on the 0.14/0.13/0.12/0.9 stack.
+
 ## 0.9.0 (2026-12-01): on VisualGeometryToolkitCore 0.14's `solve(problem, algorithm)`
 
 The breaking minor on VisualGeometryToolkitCore 0.14 and VisualGeometryToolkitEstimation 0.13 (`[compat]` `"0.14"`,
