@@ -1,3 +1,16 @@
+docs-pass: 0c8c921
+landing: RansacScoringDoneRight/ransacscoringdoneright.github.io (no hand edit: the site is the Docs workflow's build of docs/src)
+
+# RANSACScoringDoneRight 0.9.1, the Julia 1.13.4 floor — at 0c8c921
+
+- API diff since 0.9.0: none (no file under src/ changed). The CompatHelper widenings merged since 0.9.0 ride along and
+  are named in the CHANGELOG.
+- Every statement of the required Julia version says 1.13.4: README.md and docs/src/index.md. neurips2026 is pinned and
+  outside this review.
+- Docs build: green in the fresh-clone gate on Julia 1.13.4 (vcai job 17479).
+
+---
+
 docs-pass: 46eff74
 landing: RansacScoringDoneRight/ransacscoringdoneright.github.io a44d59e (no hand edit: the site is the Docs workflow's build of docs/src)
 
