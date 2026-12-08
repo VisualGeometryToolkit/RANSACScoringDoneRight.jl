@@ -132,15 +132,17 @@ miscalibration where baselines degrade, reaches near-optimal accuracy from as
 few as two validation pairs where baselines need ~100× more, and tightens its
 prior regularization as validation data grows scarce.
 
-## Install
+## Installation
 
-**Pkg** — `RANSACScoringDoneRight` is registered in the General registry
-(Julia 1.13.4+). The example below also loads VisualGeometryToolkitCore, which
-defines the scoring contract:
+**Pkg**:
 
 ```julia-repl
 pkg> add RANSACScoringDoneRight VisualGeometryToolkitCore
 ```
+
+RANSACScoringDoneRight requires Julia 1.13.4 or later. It and every dependency
+are in Julia's General registry. The example below also loads
+VisualGeometryToolkitCore, which defines the scoring contract.
 
 **git** — clone the repository and instantiate it (every dependency, the
 `neurips2026/` project's VisualGeometryToolkitEval included, is in General):

@@ -20,12 +20,13 @@ VisualGeometryToolkitEstimation's.
 
 ## Installation
 
-The package requires Julia 1.13.4 or later. The example also loads
-VisualGeometryToolkitCore, which defines the scoring contract:
-
 ```julia-repl
 pkg> add RANSACScoringDoneRight VisualGeometryToolkitCore
 ```
+
+RANSACScoringDoneRight requires Julia 1.13.4 or later. It and every dependency
+are in Julia's General registry. The example also loads
+VisualGeometryToolkitCore, which defines the scoring contract.
 
 ## Example
 
